@@ -208,7 +208,7 @@ Defaults to `99`
 Optionally fetch results from a third-party news API instead of, or as a backup to, the scraper. This is handy when Google rate-limits your server's IP, which is common on cloud and datacenter hosts. Two sources are supported, each needing an API key from that provider:
 
 * `"serpapi"`: [SerpApi's Google News API](https://serpapi.com/google-news-api)
-* `"hasdata"`: [HasData's Google News API](https://docs.hasdata.com/apis/google-serp/news)
+* `"hasdata"`: [HasData's Google News API](https://hasdata.com/apis/google-news-api?utm_source=google-news-scraper&utm_medium=referral&utm_campaign=lewisdonovan). New HasData accounts get 50% off the first year of the Startup plan, billed annually, with the code `HDGNEWS50`.
 
 ```javascript
 const articles = await googleNewsScraper({

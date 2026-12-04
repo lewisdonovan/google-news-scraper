@@ -55,7 +55,7 @@ code --add-mcp '{"name":"google-news","command":"npx","args":["-y","google-news-
 
 ## Optional: a fallback when Google blocks you
 
-Google rate-limits busy IPs, which is common on cloud servers. If you have a [SerpApi](https://serpapi.com/google-news-api) or [HasData](https://docs.hasdata.com/apis/google-serp/news) key, the server can fetch results through their Google News API instead. Set these environment variables in your client's MCP config:
+Google rate-limits busy IPs, which is common on cloud servers. If you have a [SerpApi](https://serpapi.com/google-news-api) or [HasData](https://hasdata.com/apis/google-news-api?utm_source=google-news-scraper&utm_medium=referral&utm_campaign=lewisdonovan) key, the server can fetch results through their Google News API instead. New HasData accounts get 50% off the first year of the Startup plan, billed annually, with the code `HDGNEWS50`. Set these environment variables in your client's MCP config:
 
 | Variable | What it does |
 | --- | --- |
