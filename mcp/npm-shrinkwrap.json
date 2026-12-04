@@ -1,17 +1,17 @@
 {
   "name": "google-news-scraper-mcp",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "lockfileVersion": 3,
   "requires": true,
   "packages": {
     "": {
       "name": "google-news-scraper-mcp",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "license": "MIT",
       "dependencies": {
         "@modelcontextprotocol/sdk": "^1.32.1",
         "@mozilla/readability": "^0.6.0",
-        "google-news-scraper": "^3.1.0",
+        "google-news-scraper": "^3.3.0",
         "jsdom": "^29.1.1",
         "zod": "^4.6.7"
       },
@@ -1126,9 +1126,9 @@
       }
     },
     "node_modules/google-news-scraper": {
-      "version": "3.1.0",
-      "resolved": "https://registry.npmjs.org/google-news-scraper/-/google-news-scraper-3.1.0.tgz",
-      "integrity": "sha512-YztHmVgaUrLhJPkHSw+b1CLJvBBoobKzC21fnjvI7vCeWRifYaB+KOPnc6DQTls9aNk6gfDGE/wK6B3AcLguWQ==",
+      "version": "3.3.0",
+      "resolved": "https://registry.npmjs.org/google-news-scraper/-/google-news-scraper-3.3.0.tgz",
+      "integrity": "sha512-2nT8PByJiAB89BhzNH3wqDhotAKi5+D1kXBuDwG+z5jIqI18VtFtCFmnQU8v8EJO7t74bKYUVsNpnVnYGruICg==",
       "license": "MIT",
       "dependencies": {
         "@mozilla/readability": "^0.6.0",
