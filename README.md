@@ -254,7 +254,7 @@ v3 swaps the headless browser for Google News RSS feeds, after Google's markup c
 * Puppeteer is no longer installed automatically. You only need it for `getArticleContent`, so run `npm install puppeteer` if you use that.
 * `image` is always an empty string, and `articleType` is always `"regular"`.
 * `time` is now a relative time such as `"2 hours ago"`, and articles have a new `sourceUrl` field.
-* Node 18 or later is required.
+* Node 20.19 or later is required (22.13 or later on Node 22).
 
 ## Upkeep 🧹
 A [live smoke test](.github/workflows/smoke.yml) runs against Google News every day, so breakages are spotted quickly. Feel free to submit an issue if the tool stops working.
