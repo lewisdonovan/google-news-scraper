@@ -1,3 +1,10 @@
+## [3.3.1](https://github.com/lewisdonovan/google-news-scraper/compare/v3.3.0...v3.3.1) (2026-12-08)
+
+
+### Bug Fixes
+
+* require the Node versions the dependencies need, and build with plain npm run build ([5e84056](https://github.com/lewisdonovan/google-news-scraper/commit/5e840566cbb43e2b499b32db02f3fede95b0ad96))
+
 # [3.3.0](https://github.com/lewisdonovan/google-news-scraper/compare/v3.2.0...v3.3.0) (2026-12-04)
 
 
