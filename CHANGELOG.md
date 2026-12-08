@@ -1,3 +1,10 @@
+# [3.4.0](https://github.com/lewisdonovan/google-news-scraper/compare/v3.3.1...v3.4.0) (2026-12-08)
+
+
+### Features
+
+* add position, id, domain and page metadata to articles ([f185c7e](https://github.com/lewisdonovan/google-news-scraper/commit/f185c7ea673e9ebb465d4dfa59e37e47a819d15e))
+
 ## [3.3.1](https://github.com/lewisdonovan/google-news-scraper/compare/v3.3.0...v3.3.1) (2026-12-08)
 
 
