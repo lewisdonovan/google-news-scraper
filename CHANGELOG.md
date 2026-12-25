@@ -1,3 +1,10 @@
+## [3.5.1](https://github.com/lewisdonovan/google-news-scraper/compare/v3.5.0...v3.5.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* **docs:** document v3.5 options, add comparison, FAQ, examples, keywords, and issue templates ([#104](https://github.com/lewisdonovan/google-news-scraper/issues/104)) ([7bcb809](https://github.com/lewisdonovan/google-news-scraper/commit/7bcb809bc44f65ed16888c0cbc118f787f10b94c))
+
 # [3.5.0](https://github.com/lewisdonovan/google-news-scraper/compare/v3.4.0...v3.5.0) (2026-12-25)
 
 
