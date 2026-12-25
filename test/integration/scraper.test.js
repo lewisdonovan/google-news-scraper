@@ -92,7 +92,50 @@ describe('googleNewsScraper', () => {
 
   it('returns an empty array when the request throws', async () => {
     global.fetch = jest.fn(async () => { throw new Error('offline') })
-    expect(await gns({ searchTerm: 'tesla', logLevel: 'none' })).to.have.length(0)
+    expect(await gns({ searchTerm: 'tesla', retries: 1, logLevel: 'none' })).to.have.length(0)
+  })
+
+  it('can be called with no arguments for top stories', async () => {
+    mockGoogle()
+    const articles = await gns()
+    expect(articles).to.have.length(2)
+    expect(articles[0].query).to.equal('https://news.google.com/')
+  })
+
+  it('throws a clear error when throwOnError is true and Google errors', async () => {
+    mockGoogle({ feedOk: false })
+    let error
+    try {
+      await gns({ searchTerm: 'tesla', throwOnError: true, retries: 1, logLevel: 'none' })
+    } catch (e) { error = e }
+    expect(error).to.be.an(Error)
+    expect(error.message).to.contain('Google News responded with 404')
+  })
+
+  it('detects non-RSS HTML block pages and triggers fallback or throws', async () => {
+    mockGoogle({ feed: '<!DOCTYPE html><html><body>Unusual traffic</body></html>' })
+    let error
+    try {
+      await gns({ searchTerm: 'tesla', throwOnError: true, retries: 1, logLevel: 'none' })
+    } catch (e) { error = e }
+    expect(error).to.be.an(Error)
+    expect(error.message).to.contain('non-RSS response')
+
+    // Falls back to third-party provider on HTML block page
+    const articles = await gns({
+      searchTerm: 'tesla',
+      throwOnError: true,
+      third_party: { source: 'serpapi', apikey: 'KEY', primary: false },
+      logLevel: 'none',
+    })
+    expect(articles).to.have.length(4)
+    expect(articles[0].provider).to.equal('serpapi')
+  })
+
+  it('respects custom retries count', async () => {
+    global.fetch = jest.fn(async () => { throw new Error('offline') })
+    await gns({ searchTerm: 'tesla', retries: 1, logLevel: 'none' })
+    expect(global.fetch.mock.calls).to.have.length(1)
   })
 
   it('does not launch a browser unless article content is requested', async () => {

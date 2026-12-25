@@ -24,10 +24,15 @@ const scrape = (config, logger) => __awaiter(void 0, void 0, void 0, function* (
     logger.info(`📰 SCRAPING NEWS FROM: ${url}`);
     const response = yield fetchWithRetry(url, {
         headers: { 'User-Agent': USER_AGENT, 'Accept-Language': 'en-US,en;q=0.9' },
-    }).catch(error => { throw new Error(`Failed to fetch ${url}: ${error}`); });
+    }, { attempts: config.retries, timeoutMs: config.timeout }).catch(error => {
+        throw new Error(`Failed to fetch ${url}: ${error instanceof Error ? error.message : error}`);
+    });
     if (!response.ok)
         throw new Error(`Google News responded with ${response.status} for ${url}`);
     const xml = yield response.text();
+    if (!/<rss\b/i.test(xml) && !/<channel\b/i.test(xml)) {
+        throw new Error(`Google News returned a non-RSS response for ${url} (possible rate limit or block page)`);
+    }
     let results = parseFeed(xml)
         .filter(article => article.title)
         .slice(0, Math.max(0, config.limit));
@@ -39,7 +44,7 @@ const scrape = (config, logger) => __awaiter(void 0, void 0, void 0, function* (
     }
     return results;
 });
-const googleNewsScraper = (userConfig) => __awaiter(void 0, void 0, void 0, function* () {
+const googleNewsScraper = (...args_1) => __awaiter(void 0, [...args_1], void 0, function* (userConfig = {}) {
     const config = Object.assign({
         prettyURLs: true,
         getArticleContent: false,
@@ -48,7 +53,10 @@ const googleNewsScraper = (userConfig) => __awaiter(void 0, void 0, void 0, func
         logLevel: 'error',
         timeframe: '7d',
         queryVars: {},
-        limit: 99
+        limit: 99,
+        timeout: 30000,
+        retries: 3,
+        throwOnError: false,
     }, userConfig);
     const logger = getLogger(config.logLevel);
     const thirdParty = config.third_party;
@@ -66,18 +74,24 @@ const googleNewsScraper = (userConfig) => __awaiter(void 0, void 0, void 0, func
     const query = config.searchTerm || config.baseUrl || 'https://news.google.com/';
     const retrievedAt = new Date().toISOString();
     let results = [];
+    let lastError;
     for (const [i, [name, fetchArticles]] of sources.entries()) {
         try {
             results = (yield fetchArticles())
                 .slice(0, Math.max(0, config.limit))
                 .map(article => (Object.assign(Object.assign({}, article), { provider: name })));
             results = enrichArticles(results, { query, retrievedAt });
+            lastError = undefined;
             break;
         }
         catch (error) {
+            lastError = error;
             const fallingBack = i < sources.length - 1;
             logger[fallingBack ? 'warn' : 'error'](`${error instanceof Error ? error.message : error}${fallingBack ? ', falling back' : ''}`);
         }
+    }
+    if (lastError && config.throwOnError) {
+        throw lastError instanceof Error ? lastError : new Error(String(lastError));
     }
     if (config.getArticleContent && results.length) {
         let puppeteer;

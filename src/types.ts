@@ -1,13 +1,14 @@
 import type { Browser } from 'puppeteer';
 import winston from "winston";
 
-type Timeframe = `${number}${'h' | 'd' | 'm' | 'y'}`;
+export type Timeframe = `${number}${'h' | 'd' | 'm' | 'y'}`;
 export type LogLevel = 'none' | 'error' | 'warn' | 'info' | 'verbose';
 export type QueryVars = Record<string, string>;
 
-export type SearchParams = 
-  | { searchTerm: string; baseUrl?: string }
-  | { baseUrl: string; searchTerm?: string };
+export type SearchParams = {
+  searchTerm?: string;
+  baseUrl?: string;
+};
 
 export type ThirdPartySource = 'serpapi' | 'hasdata';
 
@@ -27,6 +28,8 @@ export type ThirdPartyConfig = {
 export type GNSUserConfig = SearchParams & {
   prettyURLs?: boolean;
   timeframe?: Timeframe;
+  after?: string;
+  before?: string;
   getArticleContent?: boolean;
   puppeteerArgs?: string[];
   puppeteerHeadlessMode?: boolean;
@@ -34,12 +37,17 @@ export type GNSUserConfig = SearchParams & {
   queryVars?: QueryVars;
   filterWords?: string[];
   limit?: number;
+  timeout?: number;
+  retries?: number;
+  throwOnError?: boolean;
   third_party?: ThirdPartyConfig;
 };
 
 export type GNSConfig = SearchParams & {
   prettyURLs: boolean;
   timeframe: Timeframe;
+  after?: string;
+  before?: string;
   getArticleContent: boolean;
   puppeteerArgs: string[];
   puppeteerHeadlessMode: boolean;
@@ -47,6 +55,9 @@ export type GNSConfig = SearchParams & {
   queryVars: QueryVars;
   filterWords?: string[];
   limit: number;
+  timeout: number;
+  retries: number;
+  throwOnError: boolean;
   third_party?: ThirdPartyConfig;
 };
 

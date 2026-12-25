@@ -39,13 +39,26 @@ const toFeedUrl = (baseUrl) => {
     }
     return url;
 };
+const DATE_OPERATOR = /\b(?:after|before|when):/i;
+const buildSearchQuery = (config) => {
+    var _a;
+    const term = (_a = config.searchTerm) !== null && _a !== void 0 ? _a : '';
+    const parts = [term];
+    if (config.after)
+        parts.push(`after:${config.after}`);
+    if (config.before)
+        parts.push(`before:${config.before}`);
+    if (!config.after && !config.before && config.timeframe && !DATE_OPERATOR.test(term)) {
+        parts.push(`when:${config.timeframe}`);
+    }
+    return parts.join(' ');
+};
 const buildFeedUrl = (config) => {
     var _a, _b;
     let url;
     if (config.searchTerm) {
         url = new URL(`${RSS_ROOT}/search`);
-        const when = config.timeframe ? ` when:${config.timeframe}` : '';
-        url.searchParams.set('q', `${config.searchTerm}${when}`);
+        url.searchParams.set('q', buildSearchQuery(config));
     }
     else {
         url = config.baseUrl ? toFeedUrl(config.baseUrl) : new URL(RSS_ROOT);
@@ -3443,8 +3456,7 @@ const buildParams$1 = (config) => {
     var _a, _b, _c;
     const params = { engine: 'google_news' };
     if (config.searchTerm) {
-        const when = config.timeframe ? ` when:${config.timeframe}` : '';
-        params.q = `${config.searchTerm}${when}`;
+        params.q = buildSearchQuery(config);
     }
     else if (config.baseUrl) {
         const segments = new URL(config.baseUrl).pathname.split('/').filter(Boolean);
@@ -3502,7 +3514,7 @@ const fetchSerpApi = (config, logger) => __awaiter$2(void 0, void 0, void 0, fun
     const params = buildParams$1(config);
     const { api_key } = params, loggable = __rest(params, ["api_key"]);
     logger.info(`📰 FETCHING NEWS FROM SERPAPI: ${JSON.stringify(loggable)}`);
-    const response = yield fetchWithRetry(`${ENDPOINT$1}?${new URLSearchParams(params)}`);
+    const response = yield fetchWithRetry(`${ENDPOINT$1}?${new URLSearchParams(params)}`, {}, { attempts: config.retries, timeoutMs: config.timeout });
     let json = {};
     try {
         json = JSON.parse(yield response.text());
@@ -3544,8 +3556,7 @@ const buildParams = (config) => {
     var _a, _b, _c;
     const params = {};
     if (config.searchTerm) {
-        const when = config.timeframe ? ` when:${config.timeframe}` : '';
-        params.q = `${config.searchTerm}${when}`;
+        params.q = buildSearchQuery(config);
     }
     else if (config.baseUrl) {
         const segments = new URL(config.baseUrl).pathname.split('/').filter(Boolean);
@@ -3606,7 +3617,7 @@ const fetchHasData = (config, logger) => __awaiter$1(void 0, void 0, void 0, fun
     logger.info(`📰 FETCHING NEWS FROM HASDATA: ${JSON.stringify(params)}`);
     const response = yield fetchWithRetry(`${ENDPOINT}?${new URLSearchParams(params)}`, {
         headers: { 'x-api-key': config.third_party.apikey },
-    });
+    }, { attempts: config.retries, timeoutMs: config.timeout });
     let json = {};
     try {
         json = JSON.parse(yield response.text());
@@ -3643,10 +3654,15 @@ const scrape = (config, logger) => __awaiter(void 0, void 0, void 0, function* (
     logger.info(`📰 SCRAPING NEWS FROM: ${url}`);
     const response = yield fetchWithRetry(url, {
         headers: { 'User-Agent': USER_AGENT, 'Accept-Language': 'en-US,en;q=0.9' },
-    }).catch(error => { throw new Error(`Failed to fetch ${url}: ${error}`); });
+    }, { attempts: config.retries, timeoutMs: config.timeout }).catch(error => {
+        throw new Error(`Failed to fetch ${url}: ${error instanceof Error ? error.message : error}`);
+    });
     if (!response.ok)
         throw new Error(`Google News responded with ${response.status} for ${url}`);
     const xml = yield response.text();
+    if (!/<rss\b/i.test(xml) && !/<channel\b/i.test(xml)) {
+        throw new Error(`Google News returned a non-RSS response for ${url} (possible rate limit or block page)`);
+    }
     let results = parseFeed(xml)
         .filter(article => article.title)
         .slice(0, Math.max(0, config.limit));
@@ -3658,7 +3674,7 @@ const scrape = (config, logger) => __awaiter(void 0, void 0, void 0, function* (
     }
     return results;
 });
-const googleNewsScraper = (userConfig) => __awaiter(void 0, void 0, void 0, function* () {
+const googleNewsScraper = (...args_1) => __awaiter(void 0, [...args_1], void 0, function* (userConfig = {}) {
     const config = Object.assign({
         prettyURLs: true,
         getArticleContent: false,
@@ -3667,7 +3683,10 @@ const googleNewsScraper = (userConfig) => __awaiter(void 0, void 0, void 0, func
         logLevel: 'error',
         timeframe: '7d',
         queryVars: {},
-        limit: 99
+        limit: 99,
+        timeout: 30000,
+        retries: 3,
+        throwOnError: false,
     }, userConfig);
     const logger = getLogger(config.logLevel);
     const thirdParty = config.third_party;
@@ -3685,18 +3704,24 @@ const googleNewsScraper = (userConfig) => __awaiter(void 0, void 0, void 0, func
     const query = config.searchTerm || config.baseUrl || 'https://news.google.com/';
     const retrievedAt = new Date().toISOString();
     let results = [];
+    let lastError;
     for (const [i, [name, fetchArticles]] of sources.entries()) {
         try {
             results = (yield fetchArticles())
                 .slice(0, Math.max(0, config.limit))
                 .map(article => (Object.assign(Object.assign({}, article), { provider: name })));
             results = enrichArticles(results, { query, retrievedAt });
+            lastError = undefined;
             break;
         }
         catch (error) {
+            lastError = error;
             const fallingBack = i < sources.length - 1;
             logger[fallingBack ? 'warn' : 'error'](`${error instanceof Error ? error.message : error}${fallingBack ? ', falling back' : ''}`);
         }
+    }
+    if (lastError && config.throwOnError) {
+        throw lastError instanceof Error ? lastError : new Error(String(lastError));
     }
     if (config.getArticleContent && results.length) {
         let puppeteer;

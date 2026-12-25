@@ -8,6 +8,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
     });
 };
 import fetchWithRetry from "../fetchWithRetry";
+import { buildSearchQuery } from "../buildFeedUrl";
 import { timeAgo } from "../parseFeed";
 const ENDPOINT = 'https://api.hasdata.com/scrape/google/news';
 // news.google.com page paths map onto HasData tokens, e.g.
@@ -29,8 +30,7 @@ export const buildParams = (config) => {
     var _a, _b, _c;
     const params = {};
     if (config.searchTerm) {
-        const when = config.timeframe ? ` when:${config.timeframe}` : '';
-        params.q = `${config.searchTerm}${when}`;
+        params.q = buildSearchQuery(config);
     }
     else if (config.baseUrl) {
         const segments = new URL(config.baseUrl).pathname.split('/').filter(Boolean);
@@ -91,7 +91,7 @@ const fetchHasData = (config, logger) => __awaiter(void 0, void 0, void 0, funct
     logger.info(`📰 FETCHING NEWS FROM HASDATA: ${JSON.stringify(params)}`);
     const response = yield fetchWithRetry(`${ENDPOINT}?${new URLSearchParams(params)}`, {
         headers: { 'x-api-key': config.third_party.apikey },
-    });
+    }, { attempts: config.retries, timeoutMs: config.timeout });
     let json = {};
     try {
         json = JSON.parse(yield response.text());

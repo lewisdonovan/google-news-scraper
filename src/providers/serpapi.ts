@@ -1,5 +1,6 @@
 import winston from "winston";
 import fetchWithRetry from "../fetchWithRetry";
+import { buildSearchQuery } from "../buildFeedUrl";
 import { timeAgo } from "../parseFeed";
 import { GNSConfig, Article, Articles } from "../types";
 
@@ -20,8 +21,7 @@ export const buildParams = (config: GNSConfig): Record<string, string> => {
   const params: Record<string, string> = { engine: 'google_news' };
 
   if (config.searchTerm) {
-    const when = config.timeframe ? ` when:${config.timeframe}` : '';
-    params.q = `${config.searchTerm}${when}`;
+    params.q = buildSearchQuery(config);
   } else if (config.baseUrl) {
     const segments = new URL(config.baseUrl).pathname.split('/').filter(Boolean);
     for (let i = 0; i < segments.length - 1; i++) {
@@ -84,7 +84,11 @@ const fetchSerpApi = async (config: GNSConfig, logger: winston.Logger): Promise<
   const { api_key, ...loggable } = params;
   logger.info(`📰 FETCHING NEWS FROM SERPAPI: ${JSON.stringify(loggable)}`);
 
-  const response = await fetchWithRetry(`${ENDPOINT}?${new URLSearchParams(params)}`);
+  const response = await fetchWithRetry(
+    `${ENDPOINT}?${new URLSearchParams(params)}`,
+    {},
+    { attempts: config.retries, timeoutMs: config.timeout }
+  );
   let json: Result = {};
   try { json = JSON.parse(await response.text()); } catch {}
   // An empty search is reported as an error, but with a successful status

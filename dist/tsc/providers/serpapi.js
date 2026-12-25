@@ -19,6 +19,7 @@ var __rest = (this && this.__rest) || function (s, e) {
     return t;
 };
 import fetchWithRetry from "../fetchWithRetry";
+import { buildSearchQuery } from "../buildFeedUrl";
 import { timeAgo } from "../parseFeed";
 const ENDPOINT = 'https://serpapi.com/search.json';
 // news.google.com page paths map onto SerpApi tokens, e.g.
@@ -33,8 +34,7 @@ export const buildParams = (config) => {
     var _a, _b, _c;
     const params = { engine: 'google_news' };
     if (config.searchTerm) {
-        const when = config.timeframe ? ` when:${config.timeframe}` : '';
-        params.q = `${config.searchTerm}${when}`;
+        params.q = buildSearchQuery(config);
     }
     else if (config.baseUrl) {
         const segments = new URL(config.baseUrl).pathname.split('/').filter(Boolean);
@@ -92,7 +92,7 @@ const fetchSerpApi = (config, logger) => __awaiter(void 0, void 0, void 0, funct
     const params = buildParams(config);
     const { api_key } = params, loggable = __rest(params, ["api_key"]);
     logger.info(`📰 FETCHING NEWS FROM SERPAPI: ${JSON.stringify(loggable)}`);
-    const response = yield fetchWithRetry(`${ENDPOINT}?${new URLSearchParams(params)}`);
+    const response = yield fetchWithRetry(`${ENDPOINT}?${new URLSearchParams(params)}`, {}, { attempts: config.retries, timeoutMs: config.timeout });
     let json = {};
     try {
         json = JSON.parse(yield response.text());

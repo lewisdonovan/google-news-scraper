@@ -28,9 +28,14 @@ const scrape = async (config: GNSConfig, logger: winston.Logger): Promise<Articl
 
   const response = await fetchWithRetry(url, {
     headers: { 'User-Agent': USER_AGENT, 'Accept-Language': 'en-US,en;q=0.9' },
-  }).catch(error => { throw new Error(`Failed to fetch ${url}: ${error}`); });
+  }, { attempts: config.retries, timeoutMs: config.timeout }).catch(error => {
+    throw new Error(`Failed to fetch ${url}: ${error instanceof Error ? error.message : error}`);
+  });
   if (!response.ok) throw new Error(`Google News responded with ${response.status} for ${url}`);
   const xml = await response.text();
+  if (!/<rss\b/i.test(xml) && !/<channel\b/i.test(xml)) {
+    throw new Error(`Google News returned a non-RSS response for ${url} (possible rate limit or block page)`);
+  }
 
   let results: Articles = parseFeed(xml)
     .filter(article => article.title)
@@ -46,7 +51,7 @@ const scrape = async (config: GNSConfig, logger: winston.Logger): Promise<Articl
   return results;
 }
 
-const googleNewsScraper = async (userConfig: GNSUserConfig): Promise<Articles> => {
+const googleNewsScraper = async (userConfig: GNSUserConfig = {}): Promise<Articles> => {
   const config: GNSConfig = {
     ...{
       prettyURLs: true,
@@ -56,7 +61,10 @@ const googleNewsScraper = async (userConfig: GNSUserConfig): Promise<Articles> =
       logLevel: 'error',
       timeframe: '7d',
       queryVars: {},
-      limit: 99
+      limit: 99,
+      timeout: 30000,
+      retries: 3,
+      throwOnError: false,
     },
     ...userConfig,
   } as GNSConfig;
@@ -81,17 +89,24 @@ const googleNewsScraper = async (userConfig: GNSUserConfig): Promise<Articles> =
   const retrievedAt = new Date().toISOString();
 
   let results: Articles = [];
+  let lastError: unknown;
   for (const [i, [name, fetchArticles]] of sources.entries()) {
     try {
       results = (await fetchArticles())
         .slice(0, Math.max(0, config.limit))
         .map(article => ({ ...article, provider: name }));
       results = enrichArticles(results, { query, retrievedAt });
+      lastError = undefined;
       break;
     } catch (error) {
+      lastError = error;
       const fallingBack = i < sources.length - 1;
       logger[fallingBack ? 'warn' : 'error'](`${error instanceof Error ? error.message : error}${fallingBack ? ', falling back' : ''}`);
     }
+  }
+
+  if (lastError && config.throwOnError) {
+    throw lastError instanceof Error ? lastError : new Error(String(lastError));
   }
 
   if (config.getArticleContent && results.length) {
