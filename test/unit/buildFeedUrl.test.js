@@ -38,4 +38,17 @@ describe('buildFeedUrl', () => {
     const url = parse({})
     expect(url.pathname).to.equal('/rss')
   })
+
+  it('uses after and before date range instead of when:timeframe', () => {
+    const url = parse({ searchTerm: 'tesla', timeframe: '7d', after: '2026-01-01', before: '2026-01-31' })
+    expect(url.searchParams.get('q')).to.equal('tesla after:2026-01-01 before:2026-01-31')
+  })
+
+  it('does not append when:timeframe when searchTerm already has a date operator', () => {
+    const afterUrl = parse({ searchTerm: 'tesla after:2026-01-01', timeframe: '7d' })
+    expect(afterUrl.searchParams.get('q')).to.equal('tesla after:2026-01-01')
+
+    const whenUrl = parse({ searchTerm: 'tesla when:1y', timeframe: '7d' })
+    expect(whenUrl.searchParams.get('q')).to.equal('tesla when:1y')
+  })
 })

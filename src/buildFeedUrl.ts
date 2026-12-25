@@ -12,12 +12,24 @@ const toFeedUrl = (baseUrl: string): URL => {
   return url;
 }
 
+const DATE_OPERATOR = /\b(?:after|before|when):/i;
+
+export const buildSearchQuery = (config: Pick<GNSConfig, 'searchTerm' | 'timeframe' | 'after' | 'before'>): string => {
+  const term = config.searchTerm ?? '';
+  const parts = [term];
+  if (config.after) parts.push(`after:${config.after}`);
+  if (config.before) parts.push(`before:${config.before}`);
+  if (!config.after && !config.before && config.timeframe && !DATE_OPERATOR.test(term)) {
+    parts.push(`when:${config.timeframe}`);
+  }
+  return parts.join(' ');
+}
+
 const buildFeedUrl = (config: GNSConfig): string => {
   let url: URL;
   if (config.searchTerm) {
     url = new URL(`${RSS_ROOT}/search`);
-    const when = config.timeframe ? ` when:${config.timeframe}` : '';
-    url.searchParams.set('q', `${config.searchTerm}${when}`);
+    url.searchParams.set('q', buildSearchQuery(config));
   } else {
     url = config.baseUrl ? toFeedUrl(config.baseUrl) : new URL(RSS_ROOT);
   }
