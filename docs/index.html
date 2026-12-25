@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>google-news-scraper — Free Google News API &amp; Scraper for Node.js and MCP</title>
+  <meta name="description" content="Scrape Google News search results, topics, and top stories as JSON in Node.js and TypeScript. No API key, no headless browser, serverless-ready, with an MCP server for AI agents.">
+  <style>
+    :root {
+      --bg: #ffffff;
+      --fg: #111827;
+      --muted: #4b5563;
+      --border: #e5e7eb;
+      --card: #f9fafb;
+      --code-bg: #0f172a;
+      --code-fg: #e2e8f0;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0b1120;
+        --fg: #f3f4f6;
+        --muted: #9ca3af;
+        --border: #1f2937;
+        --card: #111827;
+        --code-bg: #020617;
+        --code-fg: #e2e8f0;
+        --accent: #60a5fa;
+        --accent-hover: #93c5fd;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+      line-height: 1.6;
+    }
+    .container {
+      max-width: 880px;
+      margin: 0 auto;
+      padding: 2.5rem 1.25rem 4rem;
+    }
+    header {
+      margin-bottom: 2.5rem;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 2rem;
+    }
+    h1 {
+      font-size: 2.25rem;
+      line-height: 1.2;
+      margin: 0 0 0.75rem;
+    }
+    .subtitle {
+      font-size: 1.125rem;
+      color: var(--muted);
+      margin: 0 0 1.25rem;
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      margin-top: 1.25rem;
+    }
+    .btn {
+      display: inline-block;
+      padding: 0.6rem 1.1rem;
+      border-radius: 0.5rem;
+      font-weight: 600;
+      text-decoration: none;
+      border: 1px solid var(--border);
+      color: var(--fg);
+      background: var(--card);
+    }
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn:hover { border-color: var(--accent); }
+    h2 {
+      font-size: 1.5rem;
+      margin: 2.25rem 0 0.75rem;
+    }
+    pre {
+      background: var(--code-bg);
+      color: var(--code-fg);
+      padding: 1rem 1.25rem;
+      border-radius: 0.5rem;
+      overflow-x: auto;
+      font-size: 0.9rem;
+      line-height: 1.5;
+    }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.9em;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 1rem;
+      margin: 1.25rem 0;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 0.6rem;
+      padding: 1rem 1.15rem;
+    }
+    .card h3 {
+      margin: 0 0 0.35rem;
+      font-size: 1rem;
+    }
+    .card p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 1rem 0;
+      font-size: 0.92rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 0.65rem 0.75rem;
+      border-bottom: 1px solid var(--border);
+    }
+    th { background: var(--card); }
+    a { color: var(--accent); }
+    footer {
+      margin-top: 3rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>📰 google-news-scraper</h1>
+      <p class="subtitle">
+        A free Node.js Google News API &amp; scraper. Get search results, topics, and top stories as structured JSON in one line—no API key, no headless browser, TypeScript included.
+      </p>
+      <div class="actions">
+        <a class="btn btn-primary" href="https://github.com/lewisdonovan/google-news-scraper">View on GitHub</a>
+        <a class="btn" href="https://www.npmjs.com/package/google-news-scraper">npm Package</a>
+        <a class="btn" href="https://github.com/lewisdonovan/google-news-scraper/tree/master/mcp#readme">MCP Server</a>
+        <a class="btn" href="https://github.com/lewisdonovan/google-news-scraper/blob/master/docs/google-news-nodejs-guide.md">Node.js Guide</a>
+      </div>
+    </header>
+
+    <section>
+      <h2>30-Second Quick Start</h2>
+      <pre><code>npm install google-news-scraper</code></pre>
+      <pre><code>import googleNewsScraper from 'google-news-scraper';
+
+// Keyword search with timeframe
+const articles = await googleNewsScraper({
+  searchTerm: 'OpenAI',
+  timeframe: '1d',
+  limit: 10,
+  throwOnError: true,
+});
+
+// Exact date range (YYYY-MM-DD)
+const range = await googleNewsScraper({
+  searchTerm: 'semiconductors',
+  after: '2026-01-01',
+  before: '2026-01-31',
+});
+
+// UK top stories
+const topStories = await googleNewsScraper({
+  queryVars: { hl: 'en-GB', gl: 'GB', ceid: 'GB:en' },
+});</code></pre>
+    </section>
+
+    <section>
+      <h2>Why developers use it</h2>
+      <div class="grid">
+        <div class="card">
+          <h3>⚡ No headless browser</h3>
+          <p>Reads Google News RSS feeds directly over HTTP. Runs cleanly on Vercel, AWS Lambda, and containers.</p>
+        </div>
+        <div class="card">
+          <h3>🔗 Real publisher URLs</h3>
+          <p>Decodes Google News redirect links into the original publisher URLs automatically.</p>
+        </div>
+        <div class="card">
+          <h3>🟦 TypeScript + ESM &amp; CJS</h3>
+          <p>Ships full TypeScript definitions and works with both <code>import</code> and <code>require</code>.</p>
+        </div>
+        <div class="card">
+          <h3>🛡️ Built-in reliability</h3>
+          <p>Retries with exponential backoff, configurable timeouts, block-page detection, optional <code>throwOnError</code>, and SerpApi/HasData fallback.</p>
+        </div>
+        <div class="card">
+          <h3>🌍 Any region or language</h3>
+          <p>Pass <code>hl</code>, <code>gl</code>, and <code>ceid</code> parameters to query any local Google News edition.</p>
+        </div>
+        <div class="card">
+          <h3>🤖 MCP Server included</h3>
+          <p>Give Claude Desktop, Claude Code, Cursor, and VS Code live Google News tools with one command.</p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>MCP Server for AI Agents</h2>
+      <p>Install <code>google-news-scraper-mcp</code> to expose <code>search_news</code>, <code>top_stories</code>, and <code>get_article_text</code> to your AI client:</p>
+      <pre><code># Claude Code
+claude mcp add google-news -- npx -y google-news-scraper-mcp
+
+# VS Code
+code --add-mcp '{"name":"google-news","command":"npx","args":["-y","google-news-scraper-mcp"]}'
+
+# Any stdio MCP client (Cursor, Windsurf, etc.)
+npx -y google-news-scraper-mcp</code></pre>
+    </section>
+
+    <section>
+      <h2>Key Config Options</h2>
+      <table>
+        <thead>
+          <tr><th>Option</th><th>Default</th><th>Description</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>searchTerm</code></td><td><code>undefined</code></td><td>Keyword or Google search query (supports quotes, <code>OR</code>, <code>site:</code>).</td></tr>
+          <tr><td><code>baseUrl</code></td><td><code>undefined</code></td><td>Google News topic or section URL. Omit both for top stories.</td></tr>
+          <tr><td><code>timeframe</code></td><td><code>"7d"</code></td><td>Relative window: <code>12h</code>, <code>7d</code>, <code>6m</code>, <code>1y</code>.</td></tr>
+          <tr><td><code>after</code> / <code>before</code></td><td><code>undefined</code></td><td>Exact date range bounds in <code>YYYY-MM-DD</code> format.</td></tr>
+          <tr><td><code>queryVars</code></td><td><code>{}</code></td><td>Locale params such as <code>{ hl: "en-GB", gl: "GB" }</code>.</td></tr>
+          <tr><td><code>prettyURLs</code></td><td><code>true</code></td><td>Resolve Google redirect links to real publisher URLs.</td></tr>
+          <tr><td><code>throwOnError</code></td><td><code>false</code></td><td>Reject with a clear error on HTTP/network/block failures instead of returning <code>[]</code>.</td></tr>
+          <tr><td><code>timeout</code> / <code>retries</code></td><td><code>30000</code> / <code>3</code></td><td>Per-request timeout (ms) and retry attempts with backoff.</td></tr>
+          <tr><td><code>third_party</code></td><td><code>undefined</code></td><td>Optional SerpApi or HasData fallback when cloud IPs are rate-limited.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <footer>
+      MIT Licensed &middot; Maintained by <a href="https://github.com/lewisdonovan">Lewis Donovan</a> &middot;
+      <a href="https://github.com/lewisdonovan/google-news-scraper">GitHub</a> &middot;
+      <a href="https://www.npmjs.com/package/google-news-scraper">npm</a> &middot;
+      <a href="https://github.com/sponsors/lewisdonovan">Sponsor</a>
+    </footer>
+  </div>
+</body>
+</html>
