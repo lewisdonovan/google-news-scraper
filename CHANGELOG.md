@@ -1,3 +1,10 @@
+# [3.5.0](https://github.com/lewisdonovan/google-news-scraper/compare/v3.4.0...v3.5.0) (2026-12-25)
+
+
+### Features
+
+* add throwOnError, date range filters, block-page detection, and optional config ([#102](https://github.com/lewisdonovan/google-news-scraper/issues/102)) ([80a9fcd](https://github.com/lewisdonovan/google-news-scraper/commit/80a9fcd0264d49fc6e1e579cd2c3cd0550175547))
+
 # [3.4.0](https://github.com/lewisdonovan/google-news-scraper/compare/v3.3.1...v3.4.0) (2026-12-08)
 
 
