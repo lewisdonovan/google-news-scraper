@@ -3,9 +3,11 @@
 [![npm version](https://img.shields.io/npm/v/google-news-scraper.svg)](https://www.npmjs.com/package/google-news-scraper)
 [![npm downloads](https://img.shields.io/npm/dm/google-news-scraper.svg)](https://www.npmjs.com/package/google-news-scraper)
 [![Live smoke test](https://github.com/lewisdonovan/google-news-scraper/actions/workflows/smoke.yml/badge.svg)](https://github.com/lewisdonovan/google-news-scraper/actions/workflows/smoke.yml)
+[![Node.js](https://img.shields.io/node/v/google-news-scraper.svg)](https://nodejs.org)
+[![TypeScript](https://img.shields.io/badge/TypeScript-included-3178c6.svg)](https://www.typescriptlang.org/)
 [![License: MIT](https://img.shields.io/npm/l/google-news-scraper.svg)](LICENSE.txt)
 
-Get [Google News](https://news.google.com) results as JSON in one line of Node.js. Search any keyword, topic or the top stories, and get back titles, publisher links, sources and publish dates.
+A free Node.js **Google News API & scraper** — get [Google News](https://news.google.com) search results, topics and top stories as structured JSON in one line of JavaScript or TypeScript. No API key, no headless browser.
 
 ```javascript
 import googleNewsScraper from 'google-news-scraper';
@@ -49,6 +51,8 @@ Good for news monitoring, brand and competitor tracking, market research, tradin
 * [Config](#config-%EF%B8%8F)
 * [TypeScript](#typescript-)
 * [CommonJS](#common-js-)
+* [Comparison with alternatives](#comparison-with-alternatives-)
+* [FAQ](#faq-)
 * [Performance](#performance-)
 * [Upgrading from v2](#upgrading-from-v2-)
 * [Upkeep](#upkeep-)
@@ -58,8 +62,10 @@ Good for news monitoring, brand and competitor tracking, market research, tradin
 * [Python version](#python-version-)
 
 ## Installation 🔌
+Requires **Node.js 20.19+**, **22.13+**, or **24+**.
+
 ```bash
-# Install via NPM
+# Install via npm
 npm install google-news-scraper
 ```
 
@@ -69,21 +75,51 @@ yarn add google-news-scraper
 ```
 
 ## Usage 🕹️
-Simply import the package and pass a config object.
+Import the package and pass a config object (all fields are optional):
+
 ```javascript
 import googleNewsScraper from 'google-news-scraper';
 
-// Search
-const articles = await googleNewsScraper({ searchTerm: "The Oscars" });
+// 1. Keyword search with a relative timeframe
+const articles = await googleNewsScraper({
+  searchTerm: "The Oscars",
+  timeframe: "7d",
+  limit: 10,
+});
 
-// Top stories in the UK edition
-const topStories = await googleNewsScraper({ queryVars: { hl: "en-GB", gl: "GB" } });
+// 2. Date range search (YYYY-MM-DD)
+const marchNews = await googleNewsScraper({
+  searchTerm: "OpenAI",
+  after: "2026-03-01",
+  before: "2026-03-31",
+});
 
-// A topic page
-const tech = await googleNewsScraper({ baseUrl: "https://news.google.com/topics/CAAqJggKIiBDQkFTRWdvSUwyMHZNRGRqTVhZU0FtVnVHZ0pWVXlnQVAB" });
+// 3. Top stories in a specific country and language
+const ukTopStories = await googleNewsScraper({
+  queryVars: { hl: "en-GB", gl: "GB", ceid: "GB:en" },
+});
+
+// 4. Localised search (Spanish news in Spain)
+const madridNews = await googleNewsScraper({
+  searchTerm: "Últimas noticias en Madrid",
+  queryVars: { hl: "es", gl: "ES", ceid: "ES:es" },
+});
+
+// 5. A Google News topic page
+const tech = await googleNewsScraper({
+  baseUrl: "https://news.google.com/topics/CAAqJggKIiBDQkFTRWdvSUwyMHZNRGRqTVhZU0FtVnVHZ0pWVXlnQVAB",
+});
+
+// 6. Strict error handling (throw instead of returning an empty array on network/HTTP errors)
+const strict = await googleNewsScraper({
+  searchTerm: "semiconductors",
+  timeout: 15000,
+  retries: 3,
+  throwOnError: true,
+});
 ```
-A minimum working example can be found in [this repo](https://github.com/lewisdonovan/gns-example). 
-Full documentation on the [config object](#config) can be found below.
+
+See [`examples/basic.mjs`](examples/basic.mjs) for a runnable script, or [this repo](https://github.com/lewisdonovan/gns-example) for a minimal project. Full documentation on the [config object](#config-%EF%B8%8F) is below.
 
 ## Output 📲
 The output is an array of JSON objects, with each article following the structure below:
@@ -152,7 +188,27 @@ The format of the timeframe is a string comprised of a number, followed by a let
 * m = months (eg: `6m`)
 * y = years (eg: `1y`)
 
-Defaults to `7d`.
+Defaults to `7d`. Ignored if `after`, `before`, or an inline date operator (`after:`, `before:`, `when:`) is present in `searchTerm`.
+
+#### after / before
+Filter search results to a specific date range using `YYYY-MM-DD` strings (e.g. `after: "2026-01-01", before: "2026-01-31"`). When either is set, `timeframe` is not appended to the query.
+
+Defaults to `undefined`.
+
+#### timeout
+Per-request HTTP timeout in milliseconds for feed and third-party API requests.
+
+Defaults to `30000`.
+
+#### retries
+Number of total attempts for transient HTTP errors (`429`, `500`, `502`, `503`, `504`) and network failures, with exponential backoff and `Retry-After` support.
+
+Defaults to `3`.
+
+#### throwOnError
+By default, if Google News (and any configured `third_party` fallback) fails to respond, the scraper logs the error and returns an empty array `[]` for backwards compatibility. Set `throwOnError: true` to reject the promise with a clear `Error` instead (including when Google returns an HTML rate-limit or block page instead of RSS).
+
+Defaults to `false`.
 
 #### getArticleContent
 By default, the scraper does not return the article content, as this would require [Puppeteer](https://pptr.dev/) to navigate to each individual article in the results (increasing execution time significantly). If you would like to enable this behaviour, and receive the content of each article, simply pass `getArticleContent: true,` in the config. This adds the article's text and favicon, plus metadata read from the page itself:
@@ -284,6 +340,35 @@ const articles = await googleNewsScraper({ searchTerm: "The Oscars" });
 
 ```
 
+## Comparison with alternatives 📊
+
+| Solution | Cost | API Key | Headless Browser | Serverless Ready | Real Publisher URLs | Full Article Text |
+| --- | --- | --- | --- | --- | --- | --- |
+| **google-news-scraper** | Free (MIT) | No | Optional (`getArticleContent` only) | Yes | Yes | Optional |
+| **NewsAPI.org** | Free dev tier (24h delay); paid for production | Yes | No | Yes | Yes | Truncated |
+| **GNews API** | Free tier (100 req/day); paid for higher limits | Yes | No | Yes | Yes | Paid tier |
+| **SerpApi / HasData** | Paid (free trial credits) | Yes | No | Yes | Yes | No |
+| **Raw Puppeteer / Playwright** | Free (high compute cost) | No | Yes (heavy) | Difficult | Yes | Yes |
+
+Need higher reliability on cloud/datacenter IPs where Google rate-limits? You can use `google-news-scraper`'s built-in [`third_party`](#third_party) option to fall back to SerpApi or HasData automatically while keeping the same JSON output shape.
+
+## FAQ ❓
+
+**Is there an official Google News API?**
+No — Google deprecated the official Google News API years ago. `google-news-scraper` reads Google News RSS feeds directly and resolves Google's redirect URLs to the original publisher links, giving you a clean JSON API in Node.js.
+
+**Is this a free News API alternative?**
+Yes. There are no API keys, accounts or per-request fees for the built-in scraper. For high-volume production workloads on cloud IPs, you can optionally configure a [SerpApi or HasData fallback](#third_party).
+
+**Does it work on Vercel, AWS Lambda or Cloudflare Workers (Node compat)?**
+Yes. By default, `google-news-scraper` makes plain HTTP requests with zero headless browser dependency, so it installs quickly and runs comfortably inside serverless functions.
+
+**Why did I get an empty array?**
+Either Google News had no matching articles for your query, or Google temporarily rate-limited your IP. Pass `throwOnError: true` (and/or `logLevel: 'warn'`) to distinguish real empty searches from HTTP/network errors or block pages.
+
+**How do I search a specific date range?**
+Pass `after` and `before` as `YYYY-MM-DD` strings (for example `{ searchTerm: "AI", after: "2026-01-01", before: "2026-01-31" }`), or use `timeframe` for relative windows like `"12h"`, `"7d"`, `"6m"`, or `"1y"`.
+
 ## Performance 📈
 Since v3 the scraper reads Google News feeds directly instead of driving a browser, so a search without `prettyURLs` is a single HTTP request. Resolving publisher URLs adds a couple of small requests per article. It's light enough to run on serverless platforms such as Vercel and AWS Lambda.
 
@@ -302,14 +387,16 @@ A [live smoke test](.github/workflows/smoke.yml) runs against Google News every 
 Please report bugs via the [issue tracker](https://github.com/lewisdonovan/google-news-scraper/issues).
 
 ## Contribute 🤝
-Feel free to [submit a PR](https://github.com/lewisdonovan/google-news-scraper/pulls) if you've fixed an open issue. Thank you.
+Contributions are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md) for local setup, running tests and opening a pull request.
 
 ## MCP server 🤖
 The [`mcp/`](mcp/) folder holds `google-news-scraper-mcp`, a Model Context Protocol server built on this package. Add it to Claude, Cursor, VS Code or any other MCP client and your agent gets three tools: `search_news`, `top_stories` and `get_article_text`.
 
 * **Claude Desktop:** download [google-news.mcpb](https://github.com/lewisdonovan/google-news-scraper/releases/download/mcp-v0.3.0/google-news.mcpb) and double-click it.
-* **Claude Code:** `/plugin install google-news --marketplace lewisdonovan/google-news-scraper`
-* **Everything else:** `npx -y google-news-scraper-mcp`, with setup instructions in its [README](mcp/README.md).
+* **Claude Code:** `claude mcp add google-news -- npx -y google-news-scraper-mcp` (or `/plugin install google-news --marketplace lewisdonovan/google-news-scraper`).
+* **VS Code:** `code --add-mcp '{"name":"google-news","command":"npx","args":["-y","google-news-scraper-mcp"]}'`
+* **Cursor:** add `{"mcpServers":{"google-news":{"command":"npx","args":["-y","google-news-scraper-mcp"]}}}` to `.cursor/mcp.json`.
+* **Any other MCP client:** `npx -y google-news-scraper-mcp` — full setup instructions in [`mcp/README.md`](mcp/README.md).
 
 ## Python version 🐍
 If you're looking for a Python version, there's one [here](https://github.com/morganbarber/python-news-scraper/). Please note, the Python version is a fork and is maintained separately. If you have any issues with the Python version, please open an issue on that repo instead here.
