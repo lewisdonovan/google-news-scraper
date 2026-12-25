@@ -1,11 +1,14 @@
 # Runs against the live Google News every day so breakages are caught before users report them.
-# A failed scheduled run emails the repository owner.
+# A failed scheduled run opens a GitHub issue (unless one is already open).
 name: Live smoke test
 on:
   schedule:
     - cron: '0 7 * * *'
   workflow_dispatch:
   pull_request:
+permissions:
+  contents: read
+  issues: write
 jobs:
   smoke:
     runs-on: ubuntu-latest
@@ -21,3 +24,19 @@ jobs:
       - run: npx jest test/e2e
         env:
           E2E: '1'
+      - name: Open issue on scheduled failure
+        if: failure() && github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TITLE="Live smoke test failed against Google News"
+          EXISTING=$(gh issue list --state open --search "\"$TITLE\" in:title" --json number --jq '.[0].number // empty')
+          RUN_URL="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          if [ -n "$EXISTING" ]; then
+            gh issue comment "$EXISTING" --body "Scheduled live smoke test is still failing: $RUN_URL"
+          else
+            gh issue create \
+              --title "$TITLE" \
+              --label "bug" \
+              --body "The daily scheduled smoke test against live Google News failed.\n\nWorkflow run: $RUN_URL"
+          fi

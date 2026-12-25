@@ -15,7 +15,10 @@ jobs:
       - run: npm ci
         env:
           PUPPETEER_SKIP_DOWNLOAD: 'true'
-      - run: npm test
+      - run: npm run typecheck
+      - run: npm run build
+      - run: npm run test:coverage
+      - run: npm run test:exports
   mcp:
     runs-on: ubuntu-latest
     defaults:
@@ -27,5 +30,6 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
+      - run: node --check src/index.js && node --check src/tools.js
       - run: npm test
       - run: npx -y @anthropic-ai/mcpb@2.1.2 validate manifest.json

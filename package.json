@@ -20,6 +20,9 @@
   ],
   "scripts": {
     "test": "jest",
+    "test:coverage": "jest --coverage",
+    "test:exports": "node -e \"const gns = require('./dist/cjs/index.js'); if (typeof gns !== 'function') throw new Error('CJS export failed');\" && node --input-type=module -e \"import gns from './dist/esm/index.mjs'; if (typeof gns !== 'function') throw new Error('ESM export failed');\"",
+    "typecheck": "tsc --noEmit",
     "build:ts": "tsc",
     "build:rollup": "rollup -c",
     "build": "rm -rf ./dist/* && npm run build:ts && npm run build:rollup",
