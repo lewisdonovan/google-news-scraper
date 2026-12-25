@@ -1,5 +1,7 @@
 # 📰 Google News MCP
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-lewisdonovan-google-news-scraper-ba00ae44/badge.svg)](https://www.tensorblock.co/mcp/servers/github-lewisdonovan-google-news-scraper-ba00ae44)
+
 Give any AI agent live news. This [Model Context Protocol](https://modelcontextprotocol.io) server lets Claude, Cursor, VS Code and other MCP clients search Google News, read the top stories in any country, and pull the text of an article.
 
 It's built on [google-news-scraper](https://github.com/lewisdonovan/google-news-scraper), so there's no API key, no account and no headless browser. Results come with the real publisher URL rather than a Google redirect link.
