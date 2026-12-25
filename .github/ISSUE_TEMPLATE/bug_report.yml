@@ -1,0 +1,41 @@
+name: Bug report
+description: Report a broken scrape, unexpected error, or bug in google-news-scraper or its MCP server.
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: package
+    attributes:
+      label: Package
+      options:
+        - google-news-scraper (npm)
+        - google-news-scraper-mcp (MCP server)
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Package version & Node.js version
+      placeholder: "e.g. google-news-scraper@3.5.0, Node v22.14.0"
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the bug and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Minimal reproduction
+      description: Paste the exact config object or snippet (with any API keys removed).
+      render: javascript
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error output / logs
+      description: Try running with `throwOnError: true` and `logLevel: 'warn'` and paste the output.
+      render: shell

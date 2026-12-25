@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: MCP server documentation
+    url: https://github.com/lewisdonovan/google-news-scraper/tree/master/mcp#readme
+    about: Setup instructions for Claude Desktop, Claude Code, Cursor, and VS Code.

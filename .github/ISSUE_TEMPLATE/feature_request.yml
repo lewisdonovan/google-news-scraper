@@ -1,0 +1,27 @@
+name: Feature request
+description: Suggest an improvement or new capability for google-news-scraper or its MCP server.
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: package
+    attributes:
+      label: Package
+      options:
+        - google-news-scraper (npm)
+        - google-news-scraper-mcp (MCP server)
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does this solve?
+      description: Describe the use case or limitation you ran into.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: How would you expect the API or MCP tool to work?
+    validations:
+      required: true
