@@ -35,8 +35,10 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/lewisdonovan/google-news-scraper"
+    "url": "git+https://github.com/lewisdonovan/google-news-scraper.git"
   },
+  "homepage": "https://github.com/lewisdonovan/google-news-scraper#readme",
+  "bugs": "https://github.com/lewisdonovan/google-news-scraper/issues",
   "keywords": [
     "google news",
     "google-news",
