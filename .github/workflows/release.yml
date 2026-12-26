@@ -3,12 +3,16 @@ on:
   push:
     branches:
       - master
+  workflow_dispatch:
 permissions:
   contents: write # commit the version bump and changelog, push the tag
-  id-token: write # npm trusted publishing (no NPM_TOKEN needed)
+  issues: write
+  pull-requests: write
+  id-token: write # npm trusted publishing (OIDC)
 jobs:
   release:
     runs-on: ubuntu-latest
+    if: github.event_name == 'workflow_dispatch' || vars.RELEASE_ENABLED == 'true'
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -17,6 +21,7 @@ jobs:
         with:
           # Trusted publishing needs npm 11.5.1 or later, which ships with Node 24
           node-version: 24
+      - run: npm install -g npm@latest
       - name: Install Dependencies
         run: npm ci
         env:

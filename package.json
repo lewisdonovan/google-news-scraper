@@ -18,6 +18,10 @@
     "dist/esm",
     "dist/tsc/**/*.d.ts"
   ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
   "scripts": {
     "test": "jest",
     "test:coverage": "jest --coverage",
