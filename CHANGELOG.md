@@ -1,3 +1,11 @@
+## [3.5.2](https://github.com/lewisdonovan/google-news-scraper/compare/v3.5.1...v3.5.2) (2026-12-30)
+
+
+### Bug Fixes
+
+* **ci:** fetch full history for semantic-release ([54c4f89](https://github.com/lewisdonovan/google-news-scraper/commit/54c4f8912664fcda533ebab591d4317ffff1f764))
+* publish with npm provenance from GitHub ([fbfbabb](https://github.com/lewisdonovan/google-news-scraper/commit/fbfbabb1c69aea92a56bd33b227f0560947be49c))
+
 ## [3.5.1](https://github.com/lewisdonovan/google-news-scraper/compare/v3.5.0...v3.5.1) (2026-12-25)
 
 
