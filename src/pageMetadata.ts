@@ -1,4 +1,5 @@
 import * as cheerio from 'cheerio';
+import { markupWithinLimit, MAX_HTML_MARKUP_BYTES } from './markupLimits';
 
 export type PageMetadata = {
   authors: string[];
@@ -47,8 +48,23 @@ const findArticleLd = ($: cheerio.CheerioAPI): JsonLd => {
   return {};
 }
 
+const emptyMetadata = (): PageMetadata => ({
+  authors: [],
+  language: '',
+  excerpt: '',
+  canonicalUrl: '',
+  publishedAt: '',
+  modifiedAt: '',
+  keywords: [],
+  section: '',
+  image: '',
+});
+
 // Reads the metadata publishers put in the page head, preferring JSON-LD over meta tags
 export const getPageMetadata = (html: string, pageUrl: string): PageMetadata => {
+  if (!markupWithinLimit(html, MAX_HTML_MARKUP_BYTES)) {
+    return { ...emptyMetadata(), canonicalUrl: pageUrl };
+  }
   const $ = cheerio.load(html);
   const meta = (...keys: string[]): string => {
     for (const key of keys) {

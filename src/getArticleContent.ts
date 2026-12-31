@@ -3,6 +3,7 @@ import { JSDOM, VirtualConsole } from 'jsdom';
 import { Article, Articles, ContentStatus, ExtractArticleContentAndFaviconProps, GetArticleContentProps } from "./types"
 import { cleanText } from "./cleanText"
 import { getPageMetadata, PageMetadata } from "./pageMetadata"
+import { markupWithinLimit, MAX_HTML_MARKUP_BYTES } from './markupLimits';
 
 const verifyMessages = [
   "you are human",
@@ -66,6 +67,10 @@ const extractArticleContentAndFavicon = async ({
     }) ?? "";
 
     const pageUrl = page.url() || article.link;
+    if (!markupWithinLimit(content, MAX_HTML_MARKUP_BYTES)) {
+      logger.warn('Article HTML exceeds the size limit; skipping content extraction.', { article });
+      return result('unparseable');
+    }
     const metadata = getPageMetadata(content, pageUrl);
 
     const virtualConsole = new VirtualConsole();

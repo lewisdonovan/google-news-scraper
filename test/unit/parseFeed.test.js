@@ -32,6 +32,11 @@ describe('parseFeed', () => {
   it('returns no articles for an empty feed', () => {
     expect(parseFeed('<rss><channel></channel></rss>')).to.have.length(0)
   })
+
+  it('returns no articles when the feed exceeds the markup size limit', () => {
+    const huge = 'x'.repeat(2 * 1024 * 1024 + 1)
+    expect(parseFeed(`<rss><channel><item><title>${huge}</title></item></channel></rss>`)).to.have.length(0)
+  })
 })
 
 describe('timeAgo', () => {

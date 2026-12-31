@@ -100,6 +100,12 @@ const buildFeedUrl = (config) => {
     return url.toString();
 };
 
+// Cheerio 1.x pins domutils 3.x and parse5 7.x with known advisories; cap untrusted
+// markup size until upstream ranges allow patched releases.
+const MAX_RSS_MARKUP_BYTES = 2 * 1024 * 1024;
+const MAX_HTML_MARKUP_BYTES = 4 * 1024 * 1024;
+const markupWithinLimit = (markup, maxBytes) => Buffer.byteLength(markup, 'utf8') <= maxBytes;
+
 const units = [
     ['year', 31536000], ['month', 2592000], ['week', 604800],
     ['day', 86400], ['hour', 3600], ['minute', 60],
@@ -114,6 +120,8 @@ const timeAgo = (date, now = new Date()) => {
     return rtf.format(-seconds, 'second');
 };
 const parseFeed = (xml, now = new Date()) => {
+    if (!markupWithinLimit(xml, MAX_RSS_MARKUP_BYTES))
+        return [];
     const $ = cheerio__namespace.load(xml, { xml: true });
     return $('item').map((_, item) => {
         var _a;
@@ -3290,9 +3298,23 @@ const findArticleLd = ($) => {
     }
     return {};
 };
+const emptyMetadata = () => ({
+    authors: [],
+    language: '',
+    excerpt: '',
+    canonicalUrl: '',
+    publishedAt: '',
+    modifiedAt: '',
+    keywords: [],
+    section: '',
+    image: '',
+});
 // Reads the metadata publishers put in the page head, preferring JSON-LD over meta tags
 const getPageMetadata = (html, pageUrl) => {
     var _a, _b, _c, _d, _e;
+    if (!markupWithinLimit(html, MAX_HTML_MARKUP_BYTES)) {
+        return Object.assign(Object.assign({}, emptyMetadata()), { canonicalUrl: pageUrl });
+    }
     const $ = cheerio__namespace.load(html);
     const meta = (...keys) => {
         var _a;
@@ -3390,6 +3412,10 @@ const extractArticleContentAndFavicon = (_a) => __awaiter$3(void 0, [_a], void 0
             return link ? link.getAttribute('href') : '';
         })) !== null && _b !== void 0 ? _b : "";
         const pageUrl = page.url() || article.link;
+        if (!markupWithinLimit(content, MAX_HTML_MARKUP_BYTES)) {
+            logger.warn('Article HTML exceeds the size limit; skipping content extraction.', { article });
+            return result('unparseable');
+        }
         const metadata = getPageMetadata(content, pageUrl);
         const virtualConsole = new jsdom.VirtualConsole();
         virtualConsole.on("error", logger.error);

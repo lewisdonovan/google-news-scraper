@@ -71,4 +71,20 @@ describe('getPageMetadata', () => {
       image: '',
     })
   })
+
+  it('returns minimal metadata when HTML exceeds the markup size limit', () => {
+    const huge = 'x'.repeat(4 * 1024 * 1024 + 1)
+    const metadata = getPageMetadata(page(`<meta name="description" content="${huge}">`), url)
+    expect(metadata).to.eql({
+      authors: [],
+      language: '',
+      excerpt: '',
+      canonicalUrl: url,
+      publishedAt: '',
+      modifiedAt: '',
+      keywords: [],
+      section: '',
+      image: '',
+    })
+  })
 })
