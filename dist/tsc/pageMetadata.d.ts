@@ -9,4 +9,5 @@ export type PageMetadata = {
     section: string;
     image: string;
 };
+export declare const emptyPageMetadata: (pageUrl?: string) => PageMetadata;
 export declare const getPageMetadata: (html: string, pageUrl: string) => PageMetadata;

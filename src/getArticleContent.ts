@@ -2,7 +2,8 @@ import { Readability } from '@mozilla/readability';
 import { JSDOM, VirtualConsole } from 'jsdom';
 import { Article, Articles, ContentStatus, ExtractArticleContentAndFaviconProps, GetArticleContentProps } from "./types"
 import { cleanText } from "./cleanText"
-import { getPageMetadata, PageMetadata } from "./pageMetadata"
+import { getPageMetadata, emptyPageMetadata, PageMetadata } from "./pageMetadata"
+import { htmlMarkupRejection } from './markupLimits';
 
 const verifyMessages = [
   "you are human",
@@ -66,7 +67,18 @@ const extractArticleContentAndFavicon = async ({
     }) ?? "";
 
     const pageUrl = page.url() || article.link;
-    const metadata = getPageMetadata(content, pageUrl);
+    const htmlReject = htmlMarkupRejection(content);
+    if (htmlReject) {
+      logger.warn(`${htmlReject}; skipping content extraction.`, { article });
+      return result('unparseable');
+    }
+    let metadata: PageMetadata;
+    try {
+      metadata = getPageMetadata(content, pageUrl);
+    } catch (err) {
+      logger.warn('Page metadata could not be read; continuing with article text only.', { article, err });
+      metadata = emptyPageMetadata(pageUrl);
+    }
 
     const virtualConsole = new VirtualConsole();
     virtualConsole.on("error", logger.error);

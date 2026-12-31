@@ -1,6 +1,7 @@
 import getLogger from './getLogger';
 import buildFeedUrl from './buildFeedUrl';
 import parseFeed from './parseFeed';
+import { rssMarkupRejection } from './markupLimits';
 import getPrettyUrl from './getPrettyUrl';
 import mapLimit from './mapLimit';
 import fetchWithRetry from './fetchWithRetry';
@@ -37,9 +38,16 @@ const scrape = async (config: GNSConfig, logger: winston.Logger): Promise<Articl
     throw new Error(`Google News returned a non-RSS response for ${url} (possible rate limit or block page)`);
   }
 
-  let results: Articles = parseFeed(xml)
-    .filter(article => article.title)
-    .slice(0, Math.max(0, config.limit));
+  const rssReject = rssMarkupRejection(xml);
+  let results: Articles = [];
+  if (rssReject) {
+    logger.warn(rssReject);
+    if (config.throwOnError) throw new Error(rssReject);
+  } else {
+    results = parseFeed(xml)
+      .filter(article => article.title)
+      .slice(0, Math.max(0, config.limit));
+  }
 
   if (config.prettyURLs) {
     results = await mapLimit(results, PRETTY_URL_CONCURRENCY, async article => {

@@ -71,4 +71,37 @@ describe('getPageMetadata', () => {
       image: '',
     })
   })
+
+  it('keeps og:description when inline scripts contain comparison operators', () => {
+    const script = 'for(i=0;i<n;i++){a>b}'
+    const head = `<meta property="og:description" content="Keeps description"><script>${script.repeat(400)}</script>`
+    expect(getPageMetadata(page(head), url).excerpt).to.equal('Keeps description')
+  })
+
+  it('keeps og:description with many unclosed li tags', () => {
+    const html = `<html><head><meta property="og:description" content="Keeps description"></head><body><ul>${'<li>item'.repeat(400)}</body></html>`
+    expect(getPageMetadata(html, url).excerpt).to.equal('Keeps description')
+  })
+
+  it('keeps og:description with many unclosed p tags', () => {
+    const head = `<meta property="og:description" content="Keeps description">`
+    const html = `<html><head>${head}</head><body>${'<p>para'.repeat(400)}</body></html>`
+    expect(getPageMetadata(html, url).excerpt).to.equal('Keeps description')
+  })
+
+  it('returns minimal metadata when HTML exceeds the markup size limit', () => {
+    const huge = 'x'.repeat(16 * 1024 * 1024 + 1)
+    const metadata = getPageMetadata(page(`<meta name="description" content="${huge}">`), url)
+    expect(metadata).to.eql({
+      authors: [],
+      language: '',
+      excerpt: '',
+      canonicalUrl: url,
+      publishedAt: '',
+      modifiedAt: '',
+      keywords: [],
+      section: '',
+      image: '',
+    })
+  })
 })

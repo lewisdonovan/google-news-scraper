@@ -100,6 +100,17 @@ const buildFeedUrl = (config) => {
     return url.toString();
 };
 
+// Cheerio 1.x still depends on domutils 3.x, parse5 7.x and css-what 6.x with open
+// advisories. Byte caps bound parsing cost only; they do not clear those advisories
+// (fixed versions need cheerio to accept wider dependency ranges).
+const MAX_RSS_MARKUP_BYTES = 2 * 1024 * 1024;
+const MAX_HTML_MARKUP_BYTES = 16 * 1024 * 1024;
+const RSS_MARKUP_BYTES_MESSAGE = 'Google News RSS response exceeds the maximum allowed size';
+const HTML_MARKUP_BYTES_MESSAGE = 'Page HTML exceeds the maximum allowed size';
+const markupWithinLimit = (markup, maxBytes) => Buffer.byteLength(markup, 'utf8') <= maxBytes;
+const rssMarkupRejection = (markup) => markupWithinLimit(markup, MAX_RSS_MARKUP_BYTES) ? null : RSS_MARKUP_BYTES_MESSAGE;
+const htmlMarkupRejection = (markup) => markupWithinLimit(markup, MAX_HTML_MARKUP_BYTES) ? null : HTML_MARKUP_BYTES_MESSAGE;
+
 const units = [
     ['year', 31536000], ['month', 2592000], ['week', 604800],
     ['day', 86400], ['hour', 3600], ['minute', 60],
@@ -114,6 +125,8 @@ const timeAgo = (date, now = new Date()) => {
     return rtf.format(-seconds, 'second');
 };
 const parseFeed = (xml, now = new Date()) => {
+    if (rssMarkupRejection(xml))
+        return [];
     const $ = cheerio__namespace.load(xml, { xml: true });
     return $('item').map((_, item) => {
         var _a;
@@ -3290,9 +3303,23 @@ const findArticleLd = ($) => {
     }
     return {};
 };
+const emptyPageMetadata = (pageUrl = '') => ({
+    authors: [],
+    language: '',
+    excerpt: '',
+    canonicalUrl: pageUrl,
+    publishedAt: '',
+    modifiedAt: '',
+    keywords: [],
+    section: '',
+    image: '',
+});
 // Reads the metadata publishers put in the page head, preferring JSON-LD over meta tags
 const getPageMetadata = (html, pageUrl) => {
     var _a, _b, _c, _d, _e;
+    if (htmlMarkupRejection(html)) {
+        return emptyPageMetadata(pageUrl);
+    }
     const $ = cheerio__namespace.load(html);
     const meta = (...keys) => {
         var _a;
@@ -3390,7 +3417,19 @@ const extractArticleContentAndFavicon = (_a) => __awaiter$3(void 0, [_a], void 0
             return link ? link.getAttribute('href') : '';
         })) !== null && _b !== void 0 ? _b : "";
         const pageUrl = page.url() || article.link;
-        const metadata = getPageMetadata(content, pageUrl);
+        const htmlReject = htmlMarkupRejection(content);
+        if (htmlReject) {
+            logger.warn(`${htmlReject}; skipping content extraction.`, { article });
+            return result('unparseable');
+        }
+        let metadata;
+        try {
+            metadata = getPageMetadata(content, pageUrl);
+        }
+        catch (err) {
+            logger.warn('Page metadata could not be read; continuing with article text only.', { article, err });
+            metadata = emptyPageMetadata(pageUrl);
+        }
         const virtualConsole = new jsdom.VirtualConsole();
         virtualConsole.on("error", logger.error);
         const dom = new jsdom.JSDOM(content, { url: pageUrl, virtualConsole });
@@ -3684,9 +3723,18 @@ const scrape = (config, logger) => __awaiter(void 0, void 0, void 0, function* (
     if (!/<rss\b/i.test(xml) && !/<channel\b/i.test(xml)) {
         throw new Error(`Google News returned a non-RSS response for ${url} (possible rate limit or block page)`);
     }
-    let results = parseFeed(xml)
-        .filter(article => article.title)
-        .slice(0, Math.max(0, config.limit));
+    const rssReject = rssMarkupRejection(xml);
+    let results = [];
+    if (rssReject) {
+        logger.warn(rssReject);
+        if (config.throwOnError)
+            throw new Error(rssReject);
+    }
+    else {
+        results = parseFeed(xml)
+            .filter(article => article.title)
+            .slice(0, Math.max(0, config.limit));
+    }
     if (config.prettyURLs) {
         results = yield mapLimit(results, PRETTY_URL_CONCURRENCY, (article) => __awaiter(void 0, void 0, void 0, function* () {
             const prettyUrl = yield getPrettyUrl(article.link, logger);

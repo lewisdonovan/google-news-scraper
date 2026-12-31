@@ -102,6 +102,23 @@ describe('googleNewsScraper', () => {
     expect(articles[0].query).to.equal('https://news.google.com/')
   })
 
+  it('returns nothing when the RSS feed exceeds markup limits', async () => {
+    const huge = 'x'.repeat(2 * 1024 * 1024 + 1)
+    mockGoogle({ feed: `<rss><channel><item><title>${huge}</title><link>u</link></item></channel></rss>` })
+    expect(await gns({ searchTerm: 'tesla', logLevel: 'none' })).to.have.length(0)
+  })
+
+  it('throws when throwOnError is true and the RSS feed exceeds markup limits', async () => {
+    const huge = 'x'.repeat(2 * 1024 * 1024 + 1)
+    mockGoogle({ feed: `<rss><channel><item><title>${huge}</title><link>u</link></item></channel></rss>` })
+    let error
+    try {
+      await gns({ searchTerm: 'tesla', throwOnError: true, logLevel: 'none' })
+    } catch (e) { error = e }
+    expect(error).to.be.an(Error)
+    expect(error.message).to.equal('Google News RSS response exceeds the maximum allowed size')
+  })
+
   it('throws a clear error when throwOnError is true and Google errors', async () => {
     mockGoogle({ feedOk: false })
     let error

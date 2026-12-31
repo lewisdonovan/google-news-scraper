@@ -1,0 +1,29 @@
+name: MCP npm release
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mcp
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - run: npm install -g npm@latest
+      - name: Stop if this version is already on npm
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          if npm view "google-news-scraper-mcp@${VERSION}" version 2>/dev/null; then
+            echo "google-news-scraper-mcp@${VERSION} is already published"
+            exit 1
+          fi
+      - run: npm ci
+      - run: npm test
+      - run: npm publish --provenance --access public

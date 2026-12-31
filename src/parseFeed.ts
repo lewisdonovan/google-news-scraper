@@ -1,5 +1,6 @@
 import * as cheerio from 'cheerio';
 import { Articles } from "./types"
+import { rssMarkupRejection } from './markupLimits';
 
 const units: [Intl.RelativeTimeFormatUnit, number][] = [
   ['year', 31536000], ['month', 2592000], ['week', 604800],
@@ -16,6 +17,7 @@ export const timeAgo = (date: Date, now: Date = new Date()): string => {
 }
 
 const parseFeed = (xml: string, now: Date = new Date()): Articles => {
+  if (rssMarkupRejection(xml)) return [];
   const $ = cheerio.load(xml, { xml: true });
   return $('item').map((_, item) => {
     const $item = $(item);
