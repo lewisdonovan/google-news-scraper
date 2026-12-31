@@ -1,3 +1,10 @@
+## [3.5.3](https://github.com/lewisdonovan/google-news-scraper/compare/v3.5.2...v3.5.3) (2026-12-31)
+
+
+### Bug Fixes
+
+* **deps:** update vulnerable dependencies and limit parsed page size ([#111](https://github.com/lewisdonovan/google-news-scraper/issues/111)) ([4381294](https://github.com/lewisdonovan/google-news-scraper/commit/43812948c52a677b8c4feba3161ee5f4f997c006))
+
 ## [3.5.2](https://github.com/lewisdonovan/google-news-scraper/compare/v3.5.1...v3.5.2) (2026-12-30)
 
 
