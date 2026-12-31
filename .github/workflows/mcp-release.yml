@@ -16,7 +16,20 @@ jobs:
         with:
           node-version: 24
           registry-url: https://registry.npmjs.org
-      - run: npm install -g npm@latest
+      - name: Verify bundled npm supports trusted publishing
+        run: |
+          NPM_VERSION="$(npm --version)"
+          echo "npm ${NPM_VERSION}"
+          export NPM_VERSION
+          node <<'NODE'
+          const parts = process.env.NPM_VERSION.trim().split('.').map((n) => parseInt(n, 10) || 0);
+          const [major, minor, patch] = parts;
+          const ok = major > 11 || (major === 11 && minor > 5) || (major === 11 && minor === 5 && patch >= 1);
+          if (!ok) {
+            console.error(`npm ${process.env.NPM_VERSION} is below 11.5.1; use the npm bundled with Node 24 (do not upgrade npm in this workflow)`);
+            process.exit(1);
+          }
+          NODE
       - name: Stop if this version is already on npm
         run: |
           VERSION=$(node -p "require('./package.json').version")
