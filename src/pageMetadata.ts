@@ -48,11 +48,11 @@ const findArticleLd = ($: cheerio.CheerioAPI): JsonLd => {
   return {};
 }
 
-const emptyMetadata = (): PageMetadata => ({
+export const emptyPageMetadata = (pageUrl = ''): PageMetadata => ({
   authors: [],
   language: '',
   excerpt: '',
-  canonicalUrl: '',
+  canonicalUrl: pageUrl,
   publishedAt: '',
   modifiedAt: '',
   keywords: [],
@@ -63,7 +63,7 @@ const emptyMetadata = (): PageMetadata => ({
 // Reads the metadata publishers put in the page head, preferring JSON-LD over meta tags
 export const getPageMetadata = (html: string, pageUrl: string): PageMetadata => {
   if (htmlMarkupRejection(html)) {
-    return { ...emptyMetadata(), canonicalUrl: pageUrl };
+    return emptyPageMetadata(pageUrl);
   }
   const $ = cheerio.load(html);
   const meta = (...keys: string[]): string => {

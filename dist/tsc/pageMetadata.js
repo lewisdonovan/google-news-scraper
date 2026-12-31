@@ -32,11 +32,11 @@ const findArticleLd = ($) => {
     }
     return {};
 };
-const emptyMetadata = () => ({
+export const emptyPageMetadata = (pageUrl = '') => ({
     authors: [],
     language: '',
     excerpt: '',
-    canonicalUrl: '',
+    canonicalUrl: pageUrl,
     publishedAt: '',
     modifiedAt: '',
     keywords: [],
@@ -47,7 +47,7 @@ const emptyMetadata = () => ({
 export const getPageMetadata = (html, pageUrl) => {
     var _a, _b, _c, _d, _e;
     if (htmlMarkupRejection(html)) {
-        return Object.assign(Object.assign({}, emptyMetadata()), { canonicalUrl: pageUrl });
+        return emptyPageMetadata(pageUrl);
     }
     const $ = cheerio.load(html);
     const meta = (...keys) => {
