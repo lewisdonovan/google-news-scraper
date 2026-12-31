@@ -22,7 +22,7 @@ import { Readability } from '@mozilla/readability';
 import { JSDOM, VirtualConsole } from 'jsdom';
 import { cleanText } from "./cleanText";
 import { getPageMetadata } from "./pageMetadata";
-import { markupWithinLimit, MAX_HTML_MARKUP_BYTES } from './markupLimits';
+import { htmlMarkupRejection } from './markupLimits';
 const verifyMessages = [
     "you are human",
     "are you human",
@@ -61,8 +61,9 @@ const extractArticleContentAndFavicon = (_a) => __awaiter(void 0, [_a], void 0, 
             return link ? link.getAttribute('href') : '';
         })) !== null && _b !== void 0 ? _b : "";
         const pageUrl = page.url() || article.link;
-        if (!markupWithinLimit(content, MAX_HTML_MARKUP_BYTES)) {
-            logger.warn('Article HTML exceeds the size limit; skipping content extraction.', { article });
+        const htmlReject = htmlMarkupRejection(content);
+        if (htmlReject) {
+            logger.warn(`${htmlReject}; skipping content extraction.`, { article });
             return result('unparseable');
         }
         const metadata = getPageMetadata(content, pageUrl);

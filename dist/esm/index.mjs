@@ -79,11 +79,70 @@ const buildFeedUrl = (config) => {
     return url.toString();
 };
 
-// Cheerio 1.x pins domutils 3.x and parse5 7.x with known advisories; cap untrusted
-// markup size until upstream ranges allow patched releases.
+// Cheerio 1.x still depends on domutils 3.x and parse5 7.x with open advisories.
+// Reject oversized or excessively nested untrusted markup before cheerio.load.
 const MAX_RSS_MARKUP_BYTES = 2 * 1024 * 1024;
 const MAX_HTML_MARKUP_BYTES = 4 * 1024 * 1024;
+const MAX_MARKUP_TAG_DEPTH = 256;
+const RSS_MARKUP_BYTES_MESSAGE = 'Google News RSS response exceeds the maximum allowed size';
+const RSS_MARKUP_DEPTH_MESSAGE = 'Google News RSS response exceeds the maximum allowed nesting depth';
+const HTML_MARKUP_BYTES_MESSAGE = 'Page HTML exceeds the maximum allowed size';
+const HTML_MARKUP_DEPTH_MESSAGE = 'Page HTML exceeds the maximum allowed nesting depth';
 const markupWithinLimit = (markup, maxBytes) => Buffer.byteLength(markup, 'utf8') <= maxBytes;
+const VOID_HTML_TAGS = new Set([
+    'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta',
+    'param', 'source', 'track', 'wbr',
+]);
+/** Linear scan of tag open/close tokens; tolerates void tags and unclosed markup. */
+const markupTagDepthExceeds = (markup, maxDepth) => {
+    var _a;
+    let depth = 0;
+    let maxSeen = 0;
+    for (let i = 0; i < markup.length; i++) {
+        if (markup[i] !== '<')
+            continue;
+        if (markup.startsWith('<!--', i)) {
+            const end = markup.indexOf('-->', i + 4);
+            i = end === -1 ? markup.length - 1 : end + 2;
+            continue;
+        }
+        if (markup[i + 1] === '/') {
+            depth = Math.max(0, depth - 1);
+            continue;
+        }
+        if (markup[i + 1] === '!' || markup[i + 1] === '?')
+            continue;
+        const gt = markup.indexOf('>', i);
+        if (gt === -1)
+            break;
+        const tagText = markup.slice(i + 1, gt).trim();
+        const selfClosing = /\/\s*$/.test(tagText);
+        const nameMatch = /^[^\s/>]+/.exec(tagText);
+        const name = (_a = nameMatch === null || nameMatch === void 0 ? void 0 : nameMatch[0].toLowerCase()) !== null && _a !== void 0 ? _a : '';
+        if (selfClosing || VOID_HTML_TAGS.has(name))
+            continue;
+        depth += 1;
+        if (depth > maxSeen)
+            maxSeen = depth;
+        if (maxSeen > maxDepth)
+            return true;
+    }
+    return maxSeen > maxDepth;
+};
+const rssMarkupRejection = (markup) => {
+    if (!markupWithinLimit(markup, MAX_RSS_MARKUP_BYTES))
+        return RSS_MARKUP_BYTES_MESSAGE;
+    if (markupTagDepthExceeds(markup, MAX_MARKUP_TAG_DEPTH))
+        return RSS_MARKUP_DEPTH_MESSAGE;
+    return null;
+};
+const htmlMarkupRejection = (markup) => {
+    if (!markupWithinLimit(markup, MAX_HTML_MARKUP_BYTES))
+        return HTML_MARKUP_BYTES_MESSAGE;
+    if (markupTagDepthExceeds(markup, MAX_MARKUP_TAG_DEPTH))
+        return HTML_MARKUP_DEPTH_MESSAGE;
+    return null;
+};
 
 const units = [
     ['year', 31536000], ['month', 2592000], ['week', 604800],
@@ -99,7 +158,7 @@ const timeAgo = (date, now = new Date()) => {
     return rtf.format(-seconds, 'second');
 };
 const parseFeed = (xml, now = new Date()) => {
-    if (!markupWithinLimit(xml, MAX_RSS_MARKUP_BYTES))
+    if (rssMarkupRejection(xml))
         return [];
     const $ = cheerio.load(xml, { xml: true });
     return $('item').map((_, item) => {
@@ -3291,7 +3350,7 @@ const emptyMetadata = () => ({
 // Reads the metadata publishers put in the page head, preferring JSON-LD over meta tags
 const getPageMetadata = (html, pageUrl) => {
     var _a, _b, _c, _d, _e;
-    if (!markupWithinLimit(html, MAX_HTML_MARKUP_BYTES)) {
+    if (htmlMarkupRejection(html)) {
         return Object.assign(Object.assign({}, emptyMetadata()), { canonicalUrl: pageUrl });
     }
     const $ = cheerio.load(html);
@@ -3391,8 +3450,9 @@ const extractArticleContentAndFavicon = (_a) => __awaiter$3(void 0, [_a], void 0
             return link ? link.getAttribute('href') : '';
         })) !== null && _b !== void 0 ? _b : "";
         const pageUrl = page.url() || article.link;
-        if (!markupWithinLimit(content, MAX_HTML_MARKUP_BYTES)) {
-            logger.warn('Article HTML exceeds the size limit; skipping content extraction.', { article });
+        const htmlReject = htmlMarkupRejection(content);
+        if (htmlReject) {
+            logger.warn(`${htmlReject}; skipping content extraction.`, { article });
             return result('unparseable');
         }
         const metadata = getPageMetadata(content, pageUrl);
@@ -3689,9 +3749,18 @@ const scrape = (config, logger) => __awaiter(void 0, void 0, void 0, function* (
     if (!/<rss\b/i.test(xml) && !/<channel\b/i.test(xml)) {
         throw new Error(`Google News returned a non-RSS response for ${url} (possible rate limit or block page)`);
     }
-    let results = parseFeed(xml)
-        .filter(article => article.title)
-        .slice(0, Math.max(0, config.limit));
+    const rssReject = rssMarkupRejection(xml);
+    let results = [];
+    if (rssReject) {
+        logger.warn(rssReject);
+        if (config.throwOnError)
+            throw new Error(rssReject);
+    }
+    else {
+        results = parseFeed(xml)
+            .filter(article => article.title)
+            .slice(0, Math.max(0, config.limit));
+    }
     if (config.prettyURLs) {
         results = yield mapLimit(results, PRETTY_URL_CONCURRENCY, (article) => __awaiter(void 0, void 0, void 0, function* () {
             const prettyUrl = yield getPrettyUrl(article.link, logger);

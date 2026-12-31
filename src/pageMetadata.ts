@@ -1,5 +1,5 @@
 import * as cheerio from 'cheerio';
-import { markupWithinLimit, MAX_HTML_MARKUP_BYTES } from './markupLimits';
+import { htmlMarkupRejection } from './markupLimits';
 
 export type PageMetadata = {
   authors: string[];
@@ -62,7 +62,7 @@ const emptyMetadata = (): PageMetadata => ({
 
 // Reads the metadata publishers put in the page head, preferring JSON-LD over meta tags
 export const getPageMetadata = (html: string, pageUrl: string): PageMetadata => {
-  if (!markupWithinLimit(html, MAX_HTML_MARKUP_BYTES)) {
+  if (htmlMarkupRejection(html)) {
     return { ...emptyMetadata(), canonicalUrl: pageUrl };
   }
   const $ = cheerio.load(html);

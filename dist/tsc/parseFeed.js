@@ -1,5 +1,5 @@
 import * as cheerio from 'cheerio';
-import { markupWithinLimit, MAX_RSS_MARKUP_BYTES } from './markupLimits';
+import { rssMarkupRejection } from './markupLimits';
 const units = [
     ['year', 31536000], ['month', 2592000], ['week', 604800],
     ['day', 86400], ['hour', 3600], ['minute', 60],
@@ -14,7 +14,7 @@ export const timeAgo = (date, now = new Date()) => {
     return rtf.format(-seconds, 'second');
 };
 const parseFeed = (xml, now = new Date()) => {
-    if (!markupWithinLimit(xml, MAX_RSS_MARKUP_BYTES))
+    if (rssMarkupRejection(xml))
         return [];
     const $ = cheerio.load(xml, { xml: true });
     return $('item').map((_, item) => {

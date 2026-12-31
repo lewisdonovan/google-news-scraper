@@ -38,6 +38,9 @@
   "engines": {
     "node": ">=20.19"
   },
+  "overrides": {
+    "@hono/node-server": "2.1.8"
+  },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.3",
     "@mozilla/readability": "^0.6.0",
